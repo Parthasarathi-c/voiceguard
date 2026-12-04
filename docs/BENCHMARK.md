@@ -39,11 +39,11 @@ Recorded by the benchmark script and the host shell on 2026-12-04:
 | Backend workers | 1 |
 | Client concurrency | 16 worker threads / 16 HTTP connections |
 | Warmup | 10 requests |
-| Database state | fresh `voiceguard_bench3` database, no demo rows |
+| Database state | fresh `voiceguard_bench_final` database, no demo rows |
 
 The benchmark client and the uvicorn backend ran in the same workspace container.
 PostgreSQL ran in a Docker container on that host, and the client connected to the
-backend over loopback (`127.0.0.1:8003`).
+backend over loopback (`127.0.0.1:8004`).
 
 ## 3. Workload
 
@@ -67,37 +67,37 @@ load and an end-to-end correctness check, not policy calibration.
 
 ## 4. Command
 
-The measured run used a fresh database and a server started from the final source tree:
+The measured run used a fresh database and a server started from the backend source tree at commit `65775d2`:
 
 ```bash
 # terminal 1
 cd backend
-DATABASE_URL=postgresql+psycopg://voiceguard:voiceguard@localhost:5432/voiceguard_bench3 \
+DATABASE_URL=postgresql+psycopg://voiceguard:voiceguard@localhost:5432/voiceguard_bench_final \
 SEED_DEMO_DATA=false LLM_ENABLED=false \
-uvicorn app.main:app --host 127.0.0.1 --port 8003
+uvicorn app.main:app --host 127.0.0.1 --port 8004
 
 # terminal 2
 cd backend
-BENCHMARK_DATABASE_URL=postgresql+psycopg://voiceguard:voiceguard@localhost:5432/voiceguard_bench3 \
+BENCHMARK_DATABASE_URL=postgresql+psycopg://voiceguard:voiceguard@localhost:5432/voiceguard_bench_final \
 python scripts/benchmark.py \
-  --url http://127.0.0.1:8003 \
+  --url http://127.0.0.1:8004 \
   --total 100000 \
   --concurrency 16 \
   --warmup 10 \
   --seed 42 \
-  --run-id final-100k-20261204 \
-  --database-url postgresql+psycopg://voiceguard:voiceguard@localhost:5432/voiceguard_bench3 \
+  --run-id final-100k-commit-20261204 \
+  --database-url postgresql+psycopg://voiceguard:voiceguard@localhost:5432/voiceguard_bench_final \
   --output benchmark-results
 ```
 
 The script writes the raw JSON and a short Markdown report. The copies committed here are:
 
-- [benchmark-final-100k-20261204.json](benchmark-final-100k-20261204.json)
-- [benchmark-final-100k-20261204.md](benchmark-final-100k-20261204.md)
+- [benchmark-final-100k-commit-20261204.json](benchmark-final-100k-commit-20261204.json)
+- [benchmark-final-100k-commit-20261204.md](benchmark-final-100k-commit-20261204.md)
 
 ## 5. Results
 
-Measured wall time: **802.218 s** for 100,000 requests, including the 10 warmup requests
+Measured wall time: **863.147 s** for 100,000 requests, including the 10 warmup requests
 that are stored but excluded from the measured request set.
 
 | Metric | Measured |
@@ -110,15 +110,15 @@ that are stored but excluded from the measured request set.
 | Stored rows before | 0 |
 | Stored rows after | 100,010 |
 | Stored delta | 100,010 (100,000 measured + 10 warmup) |
-| Overall throughput | 124.65 requests/s |
-| Successful throughput | 124.65 requests/s |
-| Arithmetic projection at this rate | 10,770,135 calls/day |
+| Overall throughput | 115.86 requests/s |
+| Successful throughput | 115.86 requests/s |
+| Arithmetic projection at this rate | 10,009,887 calls/day |
 
 ### Latency, client-side
 
 | min | mean | p50 | p95 | p99 | p99.9 | max |
 |---:|---:|---:|---:|---:|---:|---:|
-| 53.631 ms | 128.234 ms | 126.580 ms | 163.751 ms | 184.736 ms | 217.418 ms | 341.082 ms |
+| 52.448 ms | 137.968 ms | 135.669 ms | 179.628 ms | 206.230 ms | 237.444 ms | 392.653 ms |
 
 Latency is measured around the full HTTP request: client JSON serialization, loopback
 transport, request parsing and validation, deterministic policy evaluation, conversation
@@ -148,15 +148,15 @@ and 100,010 stored rows.
 
 ## 6. Interpretation
 
-- The measured rate is about **108 times** the 1.16 calls/second average implied by
+- The measured rate is about **100 times** the 1.16 calls/second average implied by
   100,000 calls/day. That is headroom in this specific single-node test, not proof that a
   production deployment can absorb bursts, network latency, authentication, TLS, or
   multi-tenant load.
 - All 100,000 measured requests succeeded, with zero duplicate responses and zero
   label mismatches. The deterministic engine and the ingestion path stayed consistent
   under 16-way concurrency.
-- p99 latency was 184.7 ms and p99.9 was 217.4 ms in this environment. The slowest
-  observed request was 341.1 ms.
+- p99 latency was 206.2 ms and p99.9 was 237.4 ms in this environment. The slowest
+  observed request was 392.7 ms.
 - The run is synchronous: each request waits for evaluation and database commit. There is
   no queue, worker pool, or asynchronous evaluation stage.
 - PostgreSQL was on the same host and the database was fresh. Results will differ with a
@@ -175,16 +175,13 @@ and 100,010 stored rows.
 - It does not prove policy recall or precision on adversarial, accented, multilingual, or
   long conversations.
 - It does not test 100,000 simultaneous connections. It tests 16 concurrent clients over a
-  period of about 13.4 minutes.
+  period of about 14.4 minutes.
 
 ## 8. Reproduction notes
 
-- The 100,000-request run was captured before the final documentation and frontend
-  polish. Later backend edits were confined to the disabled LLM path and one
-  intimidation alternative (`or else`) that no workload template contains. The
-  measured ingestion and deterministic paths for this workload are therefore
-  unchanged. Re-run the command on the committed revision for exact revision-level
-  reproduction.
+- This run was executed against the backend source tree at commit
+  `65775d26edd4a0e2185a1f43e02b37e445b1017b`; subsequent edits in the delivery pass
+  are documentation-only and do not change the measured runtime paths.
 - Use a fresh database, or record the before/after row counts. The script reports the
   stored delta so a reused database is visible.
 - Keep the seed, template set, warmup count, and concurrency fixed when comparing runs.

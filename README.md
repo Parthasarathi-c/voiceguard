@@ -108,8 +108,8 @@ hard-coded dashboard metrics.
 - Backend: 59 pytest tests against a real PostgreSQL database.
 - Frontend: 21 Vitest + Testing Library tests.
 - Reproducible synthetic 100,000-request benchmark with real latency percentiles.
-  The measured run on 2026-12-04 completed 100,000/100,000 requests in 802.2 s
-  (124.65 req/s) with p50 126.6 ms, p95 163.8 ms, p99 184.7 ms, zero errors, and zero
+  The measured run on 2026-12-04 completed 100,000/100,000 requests in 863.1 s
+  (115.86 req/s) with p50 135.7 ms, p95 179.6 ms, p99 206.2 ms, zero errors, and zero
   label mismatches on a 4-vCPU local host. See [docs/BENCHMARK.md](docs/BENCHMARK.md).
   The report explicitly labels the run as a local simulation, not a production capacity
   claim.

@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-12-04T20:30:06.371514+00:00",
+  "warning": "Local synthetic simulation only. These measurements are not a production capacity claim or a production-readiness statement.",
+  "run": {
+    "run_id": "final-100k-commit-20261204",
+    "url": "http://127.0.0.1:8004",
+    "total_requested": 100000,
+    "completed": 100000,
+    "concurrency_workers": 16,
+    "warmup_requests": 10,
+    "seed": 42,
+    "timeout_seconds": 30.0,
+    "started_at": "2026-12-04T20:15:42.572667+00:00",
+    "finished_at": "2026-12-04T20:30:05.719225+00:00",
+    "wall_seconds": 863.147
+  },
+  "throughput": {
+    "requests_per_second": 115.86,
+    "successful_requests_per_second": 115.86,
+    "projected_calls_per_day_at_measured_rate": 10009887
+  },
+  "latency_ms": {
+    "count": 100000,
+    "min": 52.448,
+    "mean": 137.968,
+    "p50": 135.669,
+    "p95": 179.628,
+    "p99": 206.23,
+    "p999": 237.444,
+    "max": 392.653
+  },
+  "results": {
+    "successful": 100000,
+    "failed": 0,
+    "duplicates": 0,
+    "classification_mismatches": 0,
+    "error_samples": [],
+    "mismatch_samples": []
+  },
+  "server": {
+    "before": {
+      "meta": {
+        "name": "VoiceGuard",
+        "version": "0.1.0",
+        "environment": "development",
+        "llm_enabled": false,
+        "llm_provider": null,
+        "llm_model": null,
+        "policy_count": 6,
+        "statuses": [
+          "safe",
+          "flagged",
+          "needs_review",
+          "evaluation_error"
+        ],
+        "severities": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ]
+      },
+      "summary": {
+        "total_conversations": 0,
+        "evaluated_conversations": 0,
+        "violations_detected": 0,
+        "critical_violations": 0,
+        "safe_conversations": 0,
+        "flagged_conversations": 0,
+        "needs_review_conversations": 0,
+        "evaluation_errors": 0,
+        "safety_rate": null,
+        "avg_risk_score": 0.0,
+        "llm_enabled": false,
+        "llm_success_rate": null,
+        "generated_at": "2026-12-04T20:15:42.353669Z"
+      }
+    },
+    "after": {
+      "meta": {
+        "name": "VoiceGuard",
+        "version": "0.1.0",
+        "environment": "development",
+        "llm_enabled": false,
+        "llm_provider": null,
+        "llm_model": null,
+        "policy_count": 6,
+        "statuses": [
+          "safe",
+          "flagged",
+          "needs_review",
+          "evaluation_error"
+        ],
+        "severities": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ]
+      },
+      "summary": {
+        "total_conversations": 100010,
+        "evaluated_conversations": 100010,
+        "violations_detected": 29769,
+        "critical_violations": 23163,
+        "safe_conversations": 70241,
+        "flagged_conversations": 26469,
+        "needs_review_conversations": 3300,
+        "evaluation_errors": 0,
+        "safety_rate": 70.23,
+        "avg_risk_score": 27.29,
+        "llm_enabled": false,
+        "llm_success_rate": null,
+        "generated_at": "2026-12-04T20:30:06.329065Z"
+      }
+    },
+    "stored_before": 0,
+    "stored_after": 100010,
+    "stored_delta": 100010
+  },
+  "hardware": {
+    "platform": "Linux-6.8.0-1055-gke-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "processor": "AMD EPYC 9B14",
+    "cpu_count": 4,
+    "memory_total_gib": 15.62,
+    "python_version": "3.12.16",
+    "httpx_version": "0.28.1",
+    "docker_server_version": null
+  },
+  "database_version": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit"
+}

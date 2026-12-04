@@ -280,8 +280,8 @@ performance test; it is also a correctness oracle.
 - Browser verification confirmed the dashboard, investigation screen, evidence
   highlighting, review panel, and policy catalog render from live API data.
 - The 100,000-request benchmark ran against a real uvicorn + PostgreSQL process on a
-  4-vCPU host: 100,000/100,000 successful requests in 802.2 s, 124.65 requests/s,
-  p50 126.6 ms, p95 163.8 ms, p99 184.7 ms, zero errors, and zero label mismatches.
+  4-vCPU host: 100,000/100,000 successful requests in 863.1 s, 115.86 requests/s,
+  p50 135.7 ms, p95 179.6 ms, p99 206.2 ms, zero errors, and zero label mismatches.
   Actual environment and caveats are recorded in `docs/BENCHMARK.md`.
 
 ## What was not done by AI
