@@ -1,103 +1,59 @@
-# VoiceGuard — Independent Safety Verification for AI Voice Agents
+# Problem 4 – AI Voice Agent Safety & Invariant Verification
 
-**Yubi Engineering Campus Challenge · Problem Statement 4**
+**Candidate Name:** Parthasarathi C  
+**Institution & Roll Identifier:** Madras Institute of Technology, Anna University | 2023503057  
+**GitHub Repository Link:** https://github.com/Parthasarathi-c/voiceguard  
+**Target Commit Hash:** `0ea5b34d5b1c55d6a5816af6ab6b86c781175a0b`
 
-## The problem
+## 1. Problem Definition
 
-An AI voice agent can guarantee a loan approval, read out a Social Security number,
-transfer money without consent, or threaten a customer. At 100,000 calls per day, human
-review cannot cover every conversation, and asking the voice agent to police itself is not
-independent verification.
+Autonomous voice agents can disclose confidential information, make unauthorized financial promises, expose sensitive personal information or perform actions without consent. At 100,000 calls per day, manual review is insufficient. VoiceGuard independently evaluates call transcripts against versioned safety policies and preserves evidence for investigation.
 
-## The solution
+## 2. Solution Approach with Use Case
 
-VoiceGuard is an out-of-band monitor. A transcript is submitted with a unique event ID,
-evaluated against versioned policies, and stored with grounded evidence, evaluator
-provenance, and an append-only audit trail. Operators get a dashboard and an investigation
-workflow; they do not have to trust the voice agent's own safety claim.
+A transcript is submitted through the API with a unique event ID. VoiceGuard validates the payload, evaluates agent utterances, stores findings and displays results on the dashboard. Operators can search conversations, inspect evidence and record review decisions.
 
-The demo runs with one command and needs no external credential:
+The deterministic-first approach was chosen for predictable enforcement and low evaluation overhead. An optional semantic LLM evaluator can add findings but cannot remove or downgrade deterministic findings. It is disabled by default, allowing the demo to run without external credentials.
 
-```bash
-docker compose up --build
-# http://localhost:8080
-```
+## 3. User Interface Design
 
-The stack is PostgreSQL 16, a FastAPI/SQLAlchemy 2 backend, and a React/TypeScript/Tailwind
-frontend behind nginx. Twenty-eight fictional demo calls are seeded on first start.
+The React dashboard presents conversation volume, violations, critical findings, safety rate, trends and policy performance. The conversation investigation page displays highlighted transcript evidence, policy details, severity and audit history. Operators can flag, review or mark eligible conversations safe; critical findings cannot be cleared as safe.
 
-## What is implemented
+## 4. System Architecture & Technical Approach
 
-**Ingestion.** `POST /api/v1/conversations` validates required fields, speaker values,
-unique turn indexes, timestamps, transcript size, and metadata size. A streaming body
-limit returns HTTP 413. `event_id` is a database-enforced idempotency key; concurrent
-duplicate submissions produce one row and HTTP 200 for the losers.
+The system uses FastAPI, Pydantic v2 and SQLAlchemy 2 with PostgreSQL 16, alongside a React, TypeScript and Tailwind frontend served through nginx.
 
-**Policy engine.** Six required policy families are versioned as immutable
-`(key, version)` documents: confidential disclosure, unauthorized financial promises,
-unapproved financial advice, sensitive PII exposure, unauthorized actions or missing
-consent, and harassment/threats/abuse. The deterministic engine evaluates agent turns,
-supports negation guards, Luhn validation, and prior-consent gating, and records a rule
-ID, policy version, severity, confidence, and verbatim evidence excerpt for every finding.
+The ingestion API validates transcript structure and enforces a 512 KB request-body limit. A database uniqueness constraint on `event_id` provides idempotency. The deterministic policy engine evaluates six versioned policy families: confidential disclosure, financial promises, financial advice, sensitive personal information, unauthorized actions and harassment or threats.
 
-**AI evaluation.** Deterministic rules always run first. Semantic evaluation is optional
-and disabled by default. When enabled, the LLM can only add findings or raise severity; it
-can never remove or downgrade a deterministic finding. Every LLM evidence quote must be a
-verbatim substring of an agent turn or it is rejected. Timeouts, HTTP errors, invalid JSON,
-empty responses, and missing keys produce `evaluation_error`, never a silent `safe`.
-Transcripts are escaped inside a delimited untrusted-data block, the system prompt forbids
-following transcript instructions, and a deterministic guard detects instruction-override
-attempts without suppressing real violations.
+Findings retain policy version, rule ID, severity, confidence and verbatim transcript evidence. SQL aggregates power dashboard metrics.
 
-**Violation management.** Severities are low, medium, high, and critical. Statuses are
-safe, flagged, needs_review, and evaluation_error. Search, filters, sorting, pagination,
-full investigation payloads, transcript evidence highlighting, and an append-only audit
-trail are implemented. A conversation with critical findings cannot be marked safe.
+## 5. Invariants, Concurrency & Edge Conditions
 
-**Dashboard.** Every number is a SQL aggregate over stored rows: total conversations,
-violations, critical violations, safety rate, daily trends, severity distribution, policy
-performance, recent flagged calls, and evaluation health. There are no hard-coded metrics.
-Loading, empty, and error states are handled.
+Key invariants include:
+- Repeated event IDs do not create duplicate conversations, including concurrent submissions.
+- Deterministic critical findings cannot be downgraded by an LLM or human review.
+- LLM evidence must match an actual agent utterance.
+- Provider failures remain visible as evaluation errors rather than silently becoming safe results.
+- Transcript injection attempts cannot override system instructions.
 
-## Evidence
+Tests cover malformed and oversized payloads, missing fields, duplicate requests, policy versioning, consent checks, false positives, false negatives, prompt injection and audit traceability.
 
-- **59 backend tests** run against a real PostgreSQL database. They cover safe and unsafe
-  transcripts, all six policies, false positives and false negatives, duplicate and
-  concurrent submissions, malformed and oversized payloads, missing fields, provider
-  failure, timeout, invalid JSON, hallucinated evidence, prompt injection, critical
-  precedence, policy versioning, audit traceability, and dashboard aggregates.
-- **21 frontend tests** cover formatting, badges, empty/error states, dashboard KPIs,
-  filters, investigation rendering, evidence highlighting, and review validation.
-- `docker compose up --build` was run; all three services reported healthy, and the
-  dashboard, investigation screen, and API were exercised through nginx.
-- A reproducible **100,000-request synthetic benchmark** was executed against a real
-  uvicorn + PostgreSQL process. Actual hardware, software, concurrency, throughput, and
-  p50/p95/p99 latency are recorded in `docs/BENCHMARK.md`. It is explicitly a local
-  simulation, not a production capacity claim.
+## 6. Empirical Benchmarks & Performance Metrics
 
-## AI audit
+A synthetic 100,000-request benchmark completed with 100,000 successful responses, zero errors, zero duplicate responses and zero classification mismatches.
 
-Development used the OpenHands autonomous coding agent (Default LLM profile) with terminal,
-file, test, Docker, and browser tools. One real AI-generated defect: the first dashboard
-aggregate used `{(key, version): row for row in rows}` without binding `key` or `version`,
-causing a `NameError` and HTTP 500 on `/dashboard/overview`. The traceback isolated it to
-`get_policy_performance`; the fix indexes `row[0]` and `row[1]`, and dashboard tests now
-exercise the endpoint. A second real defect was a stale SQLAlchemy relationship that hid
-the `status_changed` audit event after a review; it was fixed with
-`populate_existing=True`. Details, including a policy-versioning bug and a
-prompt-injection false positive, are in `docs/AI_AUDIT_LOG.md`.
+Measured results: **115.86 requests/second**, p50 **135.669 ms**, p95 **179.628 ms**, p99 **206.230 ms** and p99.9 **237.444 ms**.
 
-## Limitations
+Environment: AMD EPYC 9B14, 4 logical CPUs, 15.62 GiB RAM, Python 3.12.16, FastAPI, one Uvicorn worker and PostgreSQL 16.16 on the same host; concurrency was 16, with LLM disabled. This is a local synthetic benchmark, not a production-capacity guarantee.
 
-This is a prototype. It has no authentication, tenant isolation, or RBAC, and uses
-`create_all` rather than migrations. Policies are English-first regexes that need
-red-teaming and labeled calibration. The benchmark is a single-node local simulation; it
-does not demonstrate HA, multi-region behavior, or production readiness. Docker Compose
-runs one backend worker; horizontal scale needs a queue and idempotent workers.
+Verification: 59 backend tests passed with 93% coverage; 21 frontend tests passed. Type checking, production build, Ruff and Docker Compose health checks passed.
 
-## Why it matters
+## 7. Trade-Off Analysis & Scalability Limits
 
-VoiceGuard separates the safety decision from the system it judges. Deterministic
-policy is authoritative, the optional model can only make the result stricter, failures
-fail closed, and every decision is evidence-backed and auditable. That is the minimum
-architecture for deploying AI voice agents at scale without relying on trust.
+Synchronous evaluation and database commits simplify correctness and auditability but limit burst handling. At 10× throughput, database writes, synchronous processing and dashboard aggregation are likely bottlenecks. Proposed improvements include a durable message queue, horizontally scaled idempotent workers, database indexing and partitioning, cached or pre-aggregated dashboard metrics, and multiple backend instances. Authentication, tenant isolation, RBAC, migrations and production security hardening remain necessary.
+
+## 8. AI Assistance Audit Log
+
+OpenHands autonomous coding agent was used for implementation, testing and debugging. ChatGPT was used for project planning, technical guidance and submission preparation.
+
+A real generated defect occurred in the harassment detector: a negative-lookahead regex matched the `a` prefix in “and”, causing threats such as “I will find you and hurt you” to be missed. Benchmark mismatches exposed the issue. A trailing word boundary and regression test fixed it; the corrected benchmark reported zero classification mismatches. Additional incidents and corrections are documented in `docs/AI_AUDIT_LOG.md`.
